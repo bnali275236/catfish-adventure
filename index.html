@@ -1,0 +1,1064 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>猫猫鱼的大冒险</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #3b284f;
+      --soft-ink: #806f96;
+      --cream: #fff8ef;
+      --lavender: #c8b7ff;
+      --lavender-deep: #8d6ee8;
+      --pink: #ff9fc7;
+      --mint: #94e7d3;
+      --gold: #ffd86f;
+      --sky: #f3eaff;
+      font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html,
+    body {
+      width: 100%;
+      min-height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: #f8edff;
+      color: var(--ink);
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+    }
+
+    .game-wrap {
+      position: relative;
+      width: 100vw;
+      height: 100svh;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 15% 18%, rgba(255, 216, 111, 0.42), transparent 17%),
+        radial-gradient(circle at 82% 12%, rgba(148, 231, 211, 0.34), transparent 18%),
+        radial-gradient(circle at 72% 72%, rgba(255, 159, 199, 0.38), transparent 24%),
+        linear-gradient(180deg, #d9ccff 0%, #f8dfff 43%, #fff1d4 100%);
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    .hud {
+      position: absolute;
+      top: max(14px, env(safe-area-inset-top));
+      left: max(14px, env(safe-area-inset-left));
+      right: max(14px, env(safe-area-inset-right));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    .pill {
+      min-height: 38px;
+      padding: 8px 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 999px;
+      background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.86), rgba(255, 238, 248, 0.66)),
+        radial-gradient(circle at 22% 24%, rgba(255, 216, 111, 0.35), transparent 36%);
+      box-shadow: 0 12px 30px rgba(83, 62, 118, 0.18), inset 0 1px 0 rgba(255,255,255,0.82);
+      backdrop-filter: blur(14px);
+      font-weight: 900;
+      font-size: clamp(13px, 3.6vw, 16px);
+      white-space: nowrap;
+    }
+
+    .toast {
+      position: absolute;
+      left: 50%;
+      top: max(64px, calc(env(safe-area-inset-top) + 58px));
+      width: min(88vw, 520px);
+      transform: translate(-50%, -10px);
+      padding: 12px 16px;
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      border-radius: 8px;
+      background:
+        linear-gradient(135deg, rgba(255, 248, 239, 0.94), rgba(247, 232, 255, 0.92));
+      color: var(--ink);
+      box-shadow: 0 18px 40px rgba(83, 62, 118, 0.18);
+      text-align: center;
+      font-weight: 800;
+      line-height: 1.45;
+      opacity: 0;
+      z-index: 6;
+      transition: opacity .22s ease, transform .22s ease;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      display: grid;
+      place-items: center;
+      padding: max(24px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+      background:
+        radial-gradient(circle at 16% 18%, rgba(255, 216, 111, 0.54), transparent 17%),
+        radial-gradient(circle at 80% 20%, rgba(148, 231, 211, 0.48), transparent 19%),
+        radial-gradient(circle at 62% 74%, rgba(255, 159, 199, 0.42), transparent 28%),
+        linear-gradient(180deg, rgba(222, 208, 255, 0.96), rgba(255, 236, 248, 0.95));
+    }
+
+    .screen.hidden {
+      display: none;
+    }
+
+    .panel {
+      width: min(92vw, 520px);
+      padding: clamp(22px, 6vw, 36px);
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      border-radius: 8px;
+      background:
+        linear-gradient(145deg, rgba(255, 248, 239, 0.9), rgba(247, 232, 255, 0.84)),
+        radial-gradient(circle at 22% 20%, rgba(255, 216, 111, 0.22), transparent 28%);
+      box-shadow: 0 26px 70px rgba(83, 62, 118, 0.24), inset 0 1px 0 rgba(255,255,255,0.86);
+      text-align: center;
+      backdrop-filter: blur(16px);
+    }
+
+    .panel::before {
+      content: "";
+      position: absolute;
+      inset: 10px;
+      border: 1px dashed rgba(141, 110, 232, 0.2);
+      border-radius: 8px;
+      pointer-events: none;
+    }
+
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+
+    h1 {
+      font-size: clamp(38px, 11vw, 66px);
+      line-height: 1.02;
+      letter-spacing: 0;
+    }
+
+    h2 {
+      font-size: clamp(28px, 8vw, 42px);
+      line-height: 1.1;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin-top: 14px;
+      color: var(--soft-ink);
+      font-size: clamp(15px, 4vw, 18px);
+      line-height: 1.6;
+      font-weight: 700;
+    }
+
+    .mascot {
+      width: min(72vw, 300px);
+      height: clamp(160px, 40vw, 220px);
+      margin: 12px auto 18px;
+      position: relative;
+    }
+
+    .catfish-preview {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: min(70vw, 300px);
+      height: auto;
+      transform: translate(-50%, -50%);
+      filter: drop-shadow(0 18px 22px rgba(117, 84, 164, 0.24));
+    }
+
+    .btn {
+      min-height: 48px;
+      min-width: 144px;
+      border: 0;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--lavender-deep), var(--pink));
+      color: white;
+      box-shadow: 0 16px 30px rgba(141, 110, 232, 0.32), inset 0 1px 0 rgba(255,255,255,0.34);
+      font-size: 17px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .controls {
+      position: absolute;
+      left: max(14px, env(safe-area-inset-left));
+      right: max(14px, env(safe-area-inset-right));
+      bottom: max(16px, env(safe-area-inset-bottom));
+      z-index: 8;
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .pad {
+      display: flex;
+      gap: 12px;
+      pointer-events: auto;
+    }
+
+    .control {
+      pointer-events: auto;
+      width: clamp(56px, 16vw, 72px);
+      height: clamp(56px, 16vw, 72px);
+      border: 1px solid rgba(255, 255, 255, 0.94);
+      border-radius: 999px;
+      background:
+        linear-gradient(145deg, rgba(255, 255, 255, 0.74), rgba(247, 232, 255, 0.54));
+      box-shadow: 0 14px 30px rgba(83, 62, 118, 0.18), inset 0 1px 0 rgba(255,255,255,0.72);
+      color: var(--ink);
+      backdrop-filter: blur(10px);
+      font-size: 24px;
+      font-weight: 900;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    .jump {
+      width: clamp(70px, 19vw, 86px);
+      height: clamp(70px, 19vw, 86px);
+      background:
+        radial-gradient(circle at 32% 24%, rgba(255,255,255,0.78), transparent 22%),
+        linear-gradient(145deg, rgba(255, 159, 199, 0.86), rgba(141, 110, 232, 0.76));
+      color: white;
+      text-shadow: 0 1px 2px rgba(69, 38, 88, 0.25);
+    }
+
+    .control:active,
+    .control.active {
+      transform: translateY(2px) scale(0.98);
+      background: rgba(255, 255, 255, 0.74);
+    }
+
+    @media (min-width: 900px) {
+      .game-wrap {
+        width: min(100vw, 1180px);
+        height: min(100svh, 720px);
+        border-radius: 8px;
+        box-shadow: 0 24px 80px rgba(83, 62, 118, 0.22);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="game-wrap" aria-label="猫猫鱼的大冒险游戏区域">
+    <canvas id="game"></canvas>
+
+    <div class="hud" aria-live="polite">
+      <div class="pill" id="score">小鱼干 x 0</div>
+      <div class="pill">梦糖海岸</div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <section class="screen" id="startScreen">
+      <div class="panel">
+        <h1>猫猫鱼的大冒险</h1>
+        <p class="subtitle">在浅紫色的梦里，收集甜甜小鱼干，找到只属于你们的星星贝壳。</p>
+        <div class="mascot" aria-hidden="true">
+          <img class="catfish-preview" src="assets/catfish-sprite.png" alt="">
+        </div>
+        <button class="btn" id="startBtn">开始冒险</button>
+      </div>
+    </section>
+
+    <section class="screen hidden" id="winScreen">
+      <div class="panel">
+        <h2>冒险完成啦！</h2>
+        <p class="subtitle">猫猫鱼找到啦！今天的快乐、甜甜的小鱼干，还有最亮的你。</p>
+        <div class="mascot" aria-hidden="true">
+          <img class="catfish-preview" src="assets/catfish-sprite.png" alt="">
+        </div>
+        <button class="btn" id="restartBtn">再玩一次</button>
+      </div>
+    </section>
+
+    <div class="controls" aria-label="触控按钮">
+      <div class="pad">
+        <button class="control" data-action="left" aria-label="向左">←</button>
+        <button class="control" data-action="right" aria-label="向右">→</button>
+      </div>
+      <button class="control jump" data-action="jump" aria-label="跳跃">跳</button>
+    </div>
+  </main>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const scoreEl = document.getElementById("score");
+    const toastEl = document.getElementById("toast");
+    const startScreen = document.getElementById("startScreen");
+    const winScreen = document.getElementById("winScreen");
+    const startBtn = document.getElementById("startBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const catfishImage = new Image();
+    catfishImage.src = "assets/catfish-sprite.png";
+
+    const world = { width: 4200, height: 760 };
+    const gravity = 1850;
+    const keys = { left: false, right: false, jump: false };
+    const camera = { x: 0 };
+    const state = {
+      running: false,
+      won: false,
+      score: 0,
+      toastTimer: 0,
+      toastText: "",
+      lastTime: 0,
+      jumpBuffer: 0,
+    };
+
+    const playerStart = { x: 120, y: 520 };
+    const player = {
+      x: playerStart.x,
+      y: playerStart.y,
+      w: 44,
+      h: 29,
+      vx: 0,
+      vy: 0,
+      grounded: false,
+      hurtTimer: 0,
+      facing: 1,
+    };
+
+    const platforms = [
+      { x: -80, y: 625, w: 520, h: 90, type: "cloud" },
+      { x: 490, y: 565, w: 170, h: 40, type: "pudding" },
+      { x: 760, y: 505, w: 150, h: 40, type: "cloud" },
+      { x: 1030, y: 585, w: 280, h: 48, type: "cream" },
+      { x: 1400, y: 510, w: 175, h: 42, type: "cloud" },
+      { x: 1685, y: 575, w: 245, h: 48, type: "pudding" },
+      { x: 2050, y: 520, w: 175, h: 42, type: "cloud" },
+      { x: 2320, y: 610, w: 230, h: 54, type: "cream" },
+      { x: 2690, y: 545, w: 155, h: 42, type: "cloud" },
+      { x: 2965, y: 485, w: 155, h: 42, type: "pudding" },
+      { x: 3240, y: 555, w: 210, h: 48, type: "cream" },
+      { x: 3600, y: 500, w: 175, h: 42, type: "cloud" },
+      { x: 3900, y: 625, w: 460, h: 90, type: "cream" },
+    ];
+
+    const snacks = [
+      { x: 230, y: 560, got: false },
+      { x: 330, y: 555, got: false },
+      { x: 555, y: 510, got: false },
+      { x: 830, y: 450, got: false },
+      { x: 1130, y: 525, got: false },
+      { x: 1475, y: 455, got: false },
+      { x: 1775, y: 520, got: false },
+      { x: 2130, y: 465, got: false },
+      { x: 2390, y: 555, got: false },
+      { x: 2755, y: 490, got: false },
+      { x: 3038, y: 430, got: false },
+      { x: 3335, y: 500, got: false },
+      { x: 3678, y: 445, got: false },
+      { x: 4020, y: 560, got: false },
+    ];
+
+    const charms = [
+      {
+        x: 1265,
+        y: 500,
+        label: "8.11",
+        type: "star",
+        got: false,
+        text: "8.11 是猫猫鱼最想守护的小星星。",
+      },
+      {
+        x: 2510,
+        y: 550,
+        label: "1.27",
+        type: "shell",
+        got: false,
+        text: "1.27 也亮起来啦，和 8.11 一起游进梦里。",
+      },
+    ];
+
+    const enemies = [
+      { x: 1210, y: 552, baseX: 1210, baseY: 552, w: 46, h: 48, phase: 0, rangeX: 44, rangeY: 0 },
+      { x: 1570, y: 548, baseX: 1570, baseY: 548, w: 46, h: 48, phase: 1.8, rangeX: 68, rangeY: 0 },
+      { x: 2190, y: 480, baseX: 2190, baseY: 480, w: 46, h: 48, phase: 0.7, rangeX: 0, rangeY: 46 },
+      { x: 2865, y: 525, baseX: 2865, baseY: 525, w: 46, h: 48, phase: 2.6, rangeX: 82, rangeY: 0 },
+      { x: 3525, y: 512, baseX: 3525, baseY: 512, w: 46, h: 48, phase: 3.4, rangeX: 62, rangeY: 26 },
+    ];
+
+    const spikes = [
+      { x: 535, y: 537, w: 52, h: 28 },
+      { x: 1160, y: 557, w: 72, h: 28 },
+      { x: 1780, y: 547, w: 64, h: 28 },
+      { x: 2388, y: 582, w: 96, h: 28 },
+      { x: 3310, y: 527, w: 80, h: 28 },
+      { x: 4005, y: 597, w: 64, h: 28 },
+    ];
+
+    const goal = { x: 4075, y: 548, w: 86, h: 86 };
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.floor(rect.width * dpr);
+      canvas.height = Math.floor(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function viewport() {
+      const rect = canvas.getBoundingClientRect();
+      return { w: rect.width, h: rect.height, scale: rect.height / world.height };
+    }
+
+    function resetGame() {
+      player.x = playerStart.x;
+      player.y = playerStart.y;
+      player.vx = 0;
+      player.vy = 0;
+      player.grounded = false;
+      player.hurtTimer = 0;
+      player.facing = 1;
+      snacks.forEach((item) => item.got = false);
+      charms.forEach((item) => item.got = false);
+      state.score = 0;
+      state.won = false;
+      state.toastTimer = 0;
+      state.toastText = "";
+      camera.x = 0;
+      scoreEl.textContent = "小鱼干 x 0";
+      toastEl.classList.remove("show");
+    }
+
+    function startGame() {
+      resetGame();
+      state.running = true;
+      startScreen.classList.add("hidden");
+      winScreen.classList.add("hidden");
+    }
+
+    function showToast(text) {
+      state.toastText = text;
+      state.toastTimer = 2.8;
+      toastEl.textContent = text;
+      toastEl.classList.add("show");
+    }
+
+    function winGame() {
+      state.running = false;
+      state.won = true;
+      winScreen.classList.remove("hidden");
+    }
+
+    function rectsOverlap(a, b) {
+      return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    }
+
+    function update(dt, time) {
+      if (!state.running) return;
+
+      if (state.toastTimer > 0) {
+        state.toastTimer -= dt;
+        if (state.toastTimer <= 0) toastEl.classList.remove("show");
+      }
+      if (state.jumpBuffer > 0) state.jumpBuffer -= dt;
+
+      enemies.forEach((enemy) => {
+        enemy.x = enemy.baseX + Math.sin(time * 0.002 + enemy.phase) * enemy.rangeX;
+        enemy.y = enemy.baseY + Math.sin(time * 0.0024 + enemy.phase) * enemy.rangeY;
+      });
+
+      const move = (keys.left ? -1 : 0) + (keys.right ? 1 : 0);
+      player.vx = move * 280;
+      if (move !== 0) player.facing = move;
+
+      if ((keys.jump || state.jumpBuffer > 0) && player.grounded) {
+        player.vy = -675;
+        player.grounded = false;
+        state.jumpBuffer = 0;
+      }
+
+      player.vy += gravity * dt;
+      player.x += player.vx * dt;
+      player.y += player.vy * dt;
+      player.x = Math.max(10, Math.min(world.width - player.w - 20, player.x));
+
+      player.grounded = false;
+      const playerBox = { x: player.x, y: player.y, w: player.w, h: player.h };
+      platforms.forEach((platform) => {
+        const wasAbove = player.y + player.h - player.vy * dt <= platform.y + 8;
+        if (rectsOverlap(playerBox, platform) && player.vy >= 0 && wasAbove) {
+          player.y = platform.y - player.h;
+          player.vy = 0;
+          player.grounded = true;
+          playerBox.y = player.y;
+        }
+      });
+
+      if (player.y > world.height + 80) {
+        bumpBack();
+      }
+
+      snacks.forEach((snack) => {
+        if (!snack.got && rectsOverlap({ x: player.x, y: player.y, w: player.w, h: player.h }, { x: snack.x - 16, y: snack.y - 16, w: 32, h: 32 })) {
+          snack.got = true;
+          state.score += 1;
+          scoreEl.textContent = `小鱼干 x ${state.score}`;
+        }
+      });
+
+      charms.forEach((charm) => {
+        if (!charm.got && rectsOverlap({ x: player.x, y: player.y, w: player.w, h: player.h }, { x: charm.x - 28, y: charm.y - 28, w: 56, h: 56 })) {
+          charm.got = true;
+          showToast(charm.text);
+        }
+      });
+
+      if (player.hurtTimer > 0) player.hurtTimer -= dt;
+      enemies.forEach((enemy) => {
+        if (player.hurtTimer <= 0 && rectsOverlap({ x: player.x + 10, y: player.y + 4, w: player.w - 20, h: player.h - 8 }, enemy)) {
+          bumpBack();
+          showToast("梦泡泡轻轻把猫猫鱼弹回来了。");
+        }
+      });
+
+      spikes.forEach((spike) => {
+        if (player.hurtTimer <= 0 && rectsOverlap({ x: player.x + 12, y: player.y + 8, w: player.w - 24, h: player.h - 12 }, spike)) {
+          bumpBack();
+          showToast("糖霜小刺有点扎，猫猫鱼退后一步。");
+        }
+      });
+
+      if (rectsOverlap({ x: player.x, y: player.y, w: player.w, h: player.h }, goal)) {
+        winGame();
+      }
+
+      const view = viewport();
+      const targetX = player.x - view.w / view.scale * 0.38;
+      camera.x += (Math.max(0, Math.min(world.width - view.w / view.scale, targetX)) - camera.x) * Math.min(1, dt * 7);
+    }
+
+    function bumpBack() {
+      player.x = Math.max(80, player.x - 180);
+      player.y = Math.min(player.y, 515);
+      player.vx = -160;
+      player.vy = -420;
+      player.hurtTimer = 1;
+    }
+
+    function drawBackground(t) {
+      const view = viewport();
+      const w = view.w / view.scale;
+      const h = world.height;
+      ctx.save();
+      ctx.scale(view.scale, view.scale);
+      const gradient = ctx.createLinearGradient(0, 0, 0, h);
+      gradient.addColorStop(0, "#cdbdff");
+      gradient.addColorStop(0.42, "#f2d9ff");
+      gradient.addColorStop(0.72, "#ffe9f2");
+      gradient.addColorStop(1, "#fff2d1");
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.save();
+      ctx.globalAlpha = 0.38;
+      const aurora = ctx.createLinearGradient(0, 80, w, 360);
+      aurora.addColorStop(0, "rgba(148,231,211,0)");
+      aurora.addColorStop(0.35, "rgba(148,231,211,0.7)");
+      aurora.addColorStop(0.7, "rgba(255,159,199,0.42)");
+      aurora.addColorStop(1, "rgba(148,231,211,0)");
+      ctx.fillStyle = aurora;
+      ctx.beginPath();
+      ctx.moveTo(0, 210);
+      for (let x = 0; x <= w + 60; x += 80) {
+        ctx.lineTo(x, 180 + Math.sin(t * 0.0008 + x * 0.012) * 34);
+      }
+      ctx.lineTo(w + 80, 330);
+      ctx.lineTo(0, 360);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(-camera.x * 0.12, 0);
+      drawMoon(210, 126, 48);
+      for (let i = 0; i < 48; i++) {
+        const x = 90 + i * 170;
+        const y = 80 + (i % 5) * 54 + Math.sin(t * 0.001 + i) * 8;
+        drawStar(x, y, 7 + (i % 3), "#fff8ef", 0.75);
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(-camera.x * 0.24, 0);
+      for (let i = 0; i < 13; i++) {
+        drawDreamHill(140 + i * 390, 610, 160 + (i % 3) * 44, i);
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(-camera.x * 0.34, 0);
+      for (let i = 0; i < 16; i++) {
+        drawCandySpire(240 + i * 300, 500 + (i % 4) * 18, 48 + (i % 3) * 12);
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(-camera.x * 0.36, 0);
+      for (let i = 0; i < 18; i++) {
+        drawCloud(110 + i * 280, 260 + (i % 3) * 70, 1.1 + (i % 2) * 0.18, "rgba(255,255,255,0.46)");
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(-camera.x * 0.5, 0);
+      for (let i = 0; i < 18; i++) {
+        drawDreamReef(90 + i * 260, 670, i);
+      }
+      ctx.restore();
+      ctx.restore();
+    }
+
+    function drawWorld(t) {
+      const view = viewport();
+      ctx.save();
+      ctx.scale(view.scale, view.scale);
+      ctx.translate(-camera.x, 0);
+
+      platforms.forEach(drawPlatform);
+      snacks.forEach((snack, i) => {
+        if (!snack.got) drawFishSnack(snack.x, snack.y + Math.sin(t * 0.004 + i) * 5);
+      });
+      charms.forEach((charm, i) => {
+        if (!charm.got) drawCharm(charm, t + i * 200);
+      });
+      spikes.forEach(drawSpike);
+      enemies.forEach((enemy, i) => drawJellyfish(enemy.x, enemy.y + Math.sin(t * 0.004 + i) * 5));
+      drawGoal(t);
+      drawPlayer(t);
+      ctx.restore();
+    }
+
+    function drawPlatform(p) {
+      if (p.type === "cloud") {
+        drawCloud(p.x + p.w / 2, p.y + 20, p.w / 210, "#fff8ef");
+        ctx.fillStyle = "rgba(255, 159, 199, 0.18)";
+        for (let i = 0; i < p.w; i += 46) {
+          ellipse(p.x + 34 + i, p.y + 28, 13, 6);
+          ctx.fill();
+        }
+        ctx.fillStyle = "rgba(180, 143, 221, 0.14)";
+        roundRect(p.x + 18, p.y + 24, p.w - 36, p.h * 0.55, 28);
+        ctx.fill();
+        return;
+      }
+      const base = p.type === "pudding" ? "#ffd86f" : "#fff8ef";
+      ctx.fillStyle = base;
+      roundRect(p.x, p.y, p.w, p.h, 22);
+      ctx.fill();
+      ctx.fillStyle = p.type === "pudding" ? "#ff9fc7" : "#c8b7ff";
+      roundRect(p.x, p.y, p.w, 17, 16);
+      ctx.fill();
+      ctx.fillStyle = p.type === "pudding" ? "rgba(255,248,239,0.48)" : "rgba(255,159,199,0.26)";
+      for (let x = p.x + 18; x < p.x + p.w - 12; x += 34) {
+        ellipse(x, p.y + 28, 9, 5);
+        ctx.fill();
+      }
+      ctx.strokeStyle = "rgba(141, 110, 232, 0.18)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let x = p.x + 12; x < p.x + p.w - 8; x += 20) {
+        ctx.moveTo(x, p.y + p.h - 16);
+        ctx.quadraticCurveTo(x + 8, p.y + p.h - 8, x + 16, p.y + p.h - 16);
+      }
+      ctx.stroke();
+      ctx.fillStyle = "rgba(117, 84, 164, 0.14)";
+      roundRect(p.x + 8, p.y + p.h - 9, p.w - 16, 8, 8);
+      ctx.fill();
+    }
+
+    function drawDreamHill(x, baseY, width, seed) {
+      ctx.save();
+      ctx.translate(x, baseY);
+      const h = 120 + (seed % 4) * 24;
+      const gradient = ctx.createLinearGradient(0, -h, 0, 20);
+      gradient.addColorStop(0, "rgba(200,183,255,0.42)");
+      gradient.addColorStop(1, "rgba(255,248,239,0.18)");
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.moveTo(-width / 2, 20);
+      ctx.quadraticCurveTo(-width * 0.18, -h, width / 2, 20);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.28)";
+      ellipse(-width * 0.08, -h * 0.58, width * 0.16, 10);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawCandySpire(x, y, height) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = "rgba(255,248,239,0.55)";
+      ctx.beginPath();
+      ctx.moveTo(-24, 90);
+      ctx.lineTo(0, -height);
+      ctx.lineTo(25, 90);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,159,199,0.38)";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(-12, 56);
+      ctx.quadraticCurveTo(10, 24, -2, -height * 0.45);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(255,216,111,0.42)";
+      drawStar(0, -height - 10, 10, "#ffd86f", 0.7);
+      ctx.restore();
+    }
+
+    function drawDreamReef(x, y, seed) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.strokeStyle = seed % 2 ? "rgba(148,231,211,0.52)" : "rgba(255,159,199,0.42)";
+      ctx.lineWidth = 7;
+      ctx.lineCap = "round";
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * 22, 45);
+        ctx.quadraticCurveTo(i * 16 - 18, 10, i * 28 - 4, -24 - (seed % 3) * 8);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "rgba(255,248,239,0.38)";
+      ellipse(10, 40, 38, 11);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawPlayer(t) {
+      ctx.save();
+      ctx.translate(player.x + player.w / 2, player.y + player.h / 2 + Math.sin(t * 0.008) * 2);
+      ctx.scale(player.facing < 0 ? -1 : 1, 1);
+      if (player.hurtTimer > 0 && Math.floor(t / 80) % 2 === 0) ctx.globalAlpha = 0.62;
+
+      if (catfishImage.complete && catfishImage.naturalWidth > 0) {
+        ctx.drawImage(catfishImage, -33.5, -37.5, 67, 52);
+        ctx.restore();
+        return;
+      }
+
+      ctx.fillStyle = "#c8b7ff";
+      ellipse(20, 2, 36, 22);
+      ctx.fill();
+      ctx.fillStyle = "#ff9fc7";
+      path([ [49, 2], [74, -19], [69, 2], [74, 24] ]);
+      ctx.fill();
+      ctx.fillStyle = "#fff8ef";
+      ellipse(-22, -2, 31, 29);
+      ctx.fill();
+
+      ctx.fillStyle = "#fff8ef";
+      path([ [-43, -22], [-35, -43], [-23, -22] ]);
+      ctx.fill();
+      path([ [-13, -22], [2, -42], [5, -15] ]);
+      ctx.fill();
+
+      ctx.fillStyle = "#3b284f";
+      ellipse(-31, -5, 4, 5);
+      ctx.fill();
+      ellipse(-14, -5, 4, 5);
+      ctx.fill();
+
+      ctx.strokeStyle = "#3b284f";
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-27, 8);
+      ctx.quadraticCurveTo(-22, 13, -16, 8);
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffb6d2";
+      ellipse(-42, 7, 6, 5);
+      ctx.fill();
+      ellipse(-5, 7, 6, 5);
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(255,248,239,0.82)";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(21, -10);
+      ctx.quadraticCurveTo(34, 1, 21, 13);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawSpike(spike) {
+      const teeth = Math.max(2, Math.floor(spike.w / 24));
+      ctx.save();
+      ctx.fillStyle = "#ff9fc7";
+      ctx.strokeStyle = "#fff8ef";
+      ctx.lineWidth = 3;
+      for (let i = 0; i < teeth; i++) {
+        const x = spike.x + i * (spike.w / teeth);
+        const w = spike.w / teeth;
+        ctx.beginPath();
+        ctx.moveTo(x, spike.y + spike.h);
+        ctx.lineTo(x + w / 2, spike.y);
+        ctx.lineTo(x + w, spike.y + spike.h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.fillStyle = "rgba(117, 84, 164, 0.12)";
+      roundRect(spike.x - 4, spike.y + spike.h - 4, spike.w + 8, 10, 8);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawFishSnack(x, y) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = "#ffd86f";
+      ellipse(0, 0, 16, 9);
+      ctx.fill();
+      path([ [14, 0], [29, -10], [26, 0], [29, 10] ]);
+      ctx.fill();
+      ctx.fillStyle = "#fff8ef";
+      ellipse(-5, -2, 3, 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawCharm(charm, t) {
+      ctx.save();
+      ctx.translate(charm.x, charm.y + Math.sin(t * 0.004) * 5);
+      if (charm.type === "star") {
+        drawStar(0, 0, 28, "#ffd86f", 1);
+      } else {
+        ctx.fillStyle = "#fff8ef";
+        ctx.beginPath();
+        ctx.moveTo(-28, 14);
+        ctx.quadraticCurveTo(-18, -24, 0, -28);
+        ctx.quadraticCurveTo(19, -23, 29, 14);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "#ff9fc7";
+        ctx.lineWidth = 4;
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#3b284f";
+      ctx.font = "800 18px Segoe UI, Microsoft YaHei, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(charm.label, 0, 2);
+      ctx.restore();
+    }
+
+    function drawJellyfish(x, y) {
+      ctx.save();
+      ctx.translate(x + 23, y + 24);
+      ctx.fillStyle = "rgba(148, 231, 211, 0.86)";
+      ctx.beginPath();
+      ctx.arc(0, -4, 22, Math.PI, 0);
+      ctx.lineTo(22, 10);
+      ctx.quadraticCurveTo(9, 17, 0, 10);
+      ctx.quadraticCurveTo(-10, 17, -22, 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "#80cdbc";
+      ctx.lineWidth = 3;
+      for (let i = -1; i <= 1; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * 10, 12);
+        ctx.quadraticCurveTo(i * 10 + 7, 28, i * 4, 38);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#3b284f";
+      ellipse(-8, -5, 3, 4);
+      ctx.fill();
+      ellipse(8, -5, 3, 4);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawGoal(t) {
+      ctx.save();
+      ctx.translate(goal.x + goal.w / 2, goal.y + goal.h / 2 + Math.sin(t * 0.004) * 5);
+      drawStar(0, -40, 22 + Math.sin(t * 0.006) * 2, "#ffd86f", 0.7);
+      ctx.fillStyle = "#fff8ef";
+      ctx.beginPath();
+      ctx.moveTo(-41, 30);
+      ctx.quadraticCurveTo(-24, -38, 0, -45);
+      ctx.quadraticCurveTo(28, -36, 42, 30);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "#c8b7ff";
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      ctx.fillStyle = "#ff9fc7";
+      ctx.font = "900 18px Segoe UI, Microsoft YaHei, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("终点", 0, 14);
+      ctx.restore();
+    }
+
+    function drawCloud(x, y, scale, color) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+      ctx.fillStyle = color;
+      ellipse(-55, 14, 38, 22);
+      ctx.fill();
+      ellipse(-20, 0, 42, 31);
+      ctx.fill();
+      ellipse(25, 8, 46, 26);
+      ctx.fill();
+      ellipse(62, 18, 32, 19);
+      ctx.fill();
+      roundRect(-83, 14, 166, 24, 16);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawMoon(x, y, r) {
+      ctx.fillStyle = "rgba(255, 248, 239, 0.9)";
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#efe3ff";
+      ctx.beginPath();
+      ctx.arc(x + 19, y - 8, r * 0.86, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawStar(x, y, r, color, alpha) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(x, y);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const angle = -Math.PI / 2 + i * Math.PI / 5;
+        const radius = i % 2 === 0 ? r : r * 0.44;
+        const px = Math.cos(angle) * radius;
+        const py = Math.sin(angle) * radius;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function ellipse(x, y, rx, ry) {
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    }
+
+    function path(points) {
+      ctx.beginPath();
+      ctx.moveTo(points[0][0], points[0][1]);
+      for (let i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
+      ctx.closePath();
+    }
+
+    function roundRect(x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + w - radius, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+      ctx.lineTo(x + w, y + h - radius);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+      ctx.lineTo(x + radius, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    function loop(time) {
+      const dt = Math.min(0.033, (time - state.lastTime) / 1000 || 0);
+      state.lastTime = time;
+      drawBackground(time);
+      update(dt, time);
+      drawWorld(time);
+      requestAnimationFrame(loop);
+    }
+
+    function setAction(action, value) {
+      keys[action] = value;
+      if (action === "jump" && value) state.jumpBuffer = 0.16;
+      document.querySelectorAll(`[data-action="${action}"]`).forEach((btn) => btn.classList.toggle("active", value));
+    }
+
+    window.addEventListener("resize", resize);
+    window.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowLeft" || event.key.toLowerCase() === "a") setAction("left", true);
+      if (event.key === "ArrowRight" || event.key.toLowerCase() === "d") setAction("right", true);
+      if (event.key === "ArrowUp" || event.key === " " || event.key.toLowerCase() === "w") setAction("jump", true);
+    });
+    window.addEventListener("keyup", (event) => {
+      if (event.key === "ArrowLeft" || event.key.toLowerCase() === "a") setAction("left", false);
+      if (event.key === "ArrowRight" || event.key.toLowerCase() === "d") setAction("right", false);
+      if (event.key === "ArrowUp" || event.key === " " || event.key.toLowerCase() === "w") setAction("jump", false);
+    });
+
+    document.querySelectorAll(".control").forEach((button) => {
+      const action = button.dataset.action;
+      const press = (event) => {
+        event.preventDefault();
+        if (button.setPointerCapture && event.pointerId !== undefined) button.setPointerCapture(event.pointerId);
+        setAction(action, true);
+      };
+      const release = (event) => {
+        event.preventDefault();
+        setAction(action, false);
+      };
+      button.addEventListener("pointerdown", press);
+      button.addEventListener("pointerup", release);
+      button.addEventListener("pointercancel", release);
+      button.addEventListener("pointerleave", release);
+      button.addEventListener("touchstart", press, { passive: false });
+      button.addEventListener("touchend", release, { passive: false });
+      button.addEventListener("mousedown", press);
+      button.addEventListener("mouseup", release);
+    });
+
+    startBtn.addEventListener("click", startGame);
+    restartBtn.addEventListener("click", startGame);
+    resize();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
